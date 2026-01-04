@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vidéos YouTube Tendances par Pays</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #FF0000 0%, #CC0000 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .controls {
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .country-selector {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .country-selector label {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .country-selector select {
+            flex: 1;
+            min-width: 250px;
+            padding: 12px 20px;
+            font-size: 1em;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .country-selector select:hover {
+            border-color: #764ba2;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+
+        .country-info {
+            margin-top: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .country-info h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .info-item {
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+        }
+
+        .info-item strong {
+            color: #333;
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+
+        .info-item span {
+            color: #555;
+            font-size: 0.95em;
+        }
+
+        .videos-container {
+            padding: 30px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 1.2em;
+            color: #667eea;
+        }
+
+        .video-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .video-card {
+            width: 100%;
+            display: flex;
+            flex-direction: row;
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .video-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .video-thumbnail {
+            width: 320px;
+            min-width: 320px;
+            padding-bottom: 0;
+            position: relative;
+            height: 180px;
+            background: #000;
+        }
+
+        .video-thumbnail iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Badges Styles */
+        .badges-container {
+            margin-bottom: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: 600;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            /* Pour le clic Vu/Non Vu */
+        }
+
+        .badge-shorts {
+            background-color: #ff0000;
+        }
+
+        /* Rouge YouTube Shorts */
+        .badge-video {
+            background-color: #3b82f6;
+        }
+
+        /* Bleu Standard */
+        .badge-live {
+            background-color: #ef4444;
+            animation: pulse-live 1.5s infinite;
+        }
+
+        .badge-new {
+            background-color: #10b981;
+        }
+
+        /* Vert Emeraude */
+        .badge-watched {
+            background-color: #4b5563;
+        }
+
+        /* Gris Foncé */
+        .badge-unwatched {
+            background-color: #f59e0b;
+        }
+
+        /* Orange Ambre */
+
+        @keyframes pulse-live {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        .video-info {
+            padding: 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        @media (max-width: 768px) {
+            .video-card {
+                flex-direction: column;
+            }
+
+            .video-thumbnail {
+                width: 100%;
+                min-width: 100%;
+                padding-bottom: 56.25%;
+                height: 0;
+            }
+        }
+
+        .video-title {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+
+        .video-subject {
+            padding: 10px;
+            background: #f0f4ff;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .subject-label {
+            font-size: 0.9em;
+            color: #667eea;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .subject-text {
+            font-size: 0.95em;
+            color: #555;
+            margin-bottom: 3px;
+        }
+
+        .video-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .chatgpt-section {
+            margin: 30px;
+            padding: 30px;
+            background: linear-gradient(135deg, #10a37f 0%, #0d8c6c 100%);
+            border-radius: 15px;
+            color: white;
+        }
+
+        .chatgpt-section h3 {
+            color: white;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .api-config {
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .api-config label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .api-config input {
+            width: 100%;
+            padding: 8px 12px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+            font-size: 0.9em;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-box input,
+        .search-box textarea {
+            flex: 1;
+            padding: 15px 20px;
+            font-size: 1em;
+            border: none;
+            border-radius: 10px;
+            outline: none;
+            font-family: inherit;
+            /* Pour garder la police */
+        }
+
+        .search-box textarea {
+            min-height: 160px;
+            /* environ 7 lignes */
+            resize: vertical;
+        }
+
+        .search-box button {
+            padding: 15px 30px;
+            font-size: 1em;
+            background: white;
+            color: #10a37f;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .search-box button:disabled {
+            background: #e0e0e0;
+            color: #999;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .search-box button:hover:not(:disabled) {
+            background: #f0f0f0;
+            transform: scale(1.05);
+        }
+
+        .chat-result {
+            background: white;
+            color: #333;
+            padding: 20px;
+            border-radius: 10px;
+            min-height: 100px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            display: none;
+        }
+
+        .chat-result.loading-chat {
+            display: block;
+            color: #666;
+            font-style: italic;
+        }
+
+        .error-message {
+            background: #ff4444;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>🌍 Tendances d'Aujourd'hui des vidéos YouTube</h1>
+            <p style="margin-bottom: 20px;">Découvrez ce qui buzz dans le monde entier...</p>
+        </header>
+
+        <div class="controls">
+            <div class="country-selector">
+                <label for="countrySelect">Choisir un pays :</label>
+                <select id="countrySelect">
+                    <option value="">-- Sélectionnez un pays --</option>
+                </select>
+            </div>
+
+            <div id="countryInfo" class="country-info" style="display: none;">
+                <h3 id="countryName">Informations sur le pays</h3>
+                <div class="info-grid" id="infoGrid"></div>
+            </div>
+        </div>
+
+        <div class="videos-container">
+            <div id="loadingMessage" class="loading" style="display: none;">Chargement des vidéos...</div>
+            <div id="errorMessage" class="error-message" style="display: none;"></div>
+            <div id="videosGrid" class="video-grid"></div>
+        </div>
+
+        <div id="videoCountBadge"
+            style="text-align: center; font-size: 2em; font-weight: bold; color: #10b981; margin: 30px 0; display: none;">
+            <!-- Le compteur s'affichera ici -->
+        </div>
+
+        <div class="chatgpt-section">
+            <h3>💬 Commentaires</h3>
+
+            <div class="api-config" style="display: block;">
+                <label for="aiProvider">Choisir l'IA :</label>
+                <select id="aiProvider" onchange="updateKeyPlaceholder()"
+                    style="width: 100%; padding: 8px; border-radius: 5px; margin-bottom: 15px; border: none;">
+                    <option value="gemini" selected>Gemini IA (Gratuit & Performant)</option>
+                    <option value="pollinations">Pollinations IA (100% Gratuit / Sans Clé)</option>
+                </select>
+
+                <!-- Section Clé cachée car gérée automatiquement pour Gemini et inutile pour Pollinations -->
+                <div id="keyConfigSection" style="display: none;">
+                    <label for="aiKey" id="keyLabel">Clé API :</label>
+                    <input type="password" id="aiKey" placeholder="Clé gérée automatiquement" onchange="saveAIKey()">
+                </div>
+            </div>
+
+        </div>
+
+        <div class="search-box">
+            <textarea id="chatgptInput" rows="7" placeholder="Le prompt sera généré automatiquement..."></textarea>
+            <button id="searchBtn" onclick="searchAI()">Générer Réponse</button>
+        </div>
+
+        <div id="chatResult" class="chat-result"></div>
+    </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    <script>
+        const YOUTUBE_API_KEY = 'AIzaSyDk91d6KIRPK84DTwg9NKAzHFfLDnbB5BU';
+        const DEFAULT_GEMINI_KEY = 'AIzaSyDNgx_7Q7kpdjGkggZXLTGL_8zAYb3gtFU';
+        // Note: La clé Google Translate utilise souvent la même clé API Google Cloud si activée.
+        // Sinon, l'utilisateur pourrait devoir en fournir une autre.
+
+        const countriesData = `Inde,IN,1.45B,Hindi/Anglais (+22 sched.),+5.5,~72-145M,5-10%
+Japon,JP,123M,Japonais,+9,99-106M,80-86%
+Vietnam,VN,101M,Vietnamien,+7,27-82M,27-81%
+Corée du Sud,KR,51M,Coréen,+9,~20-30M,40-60%
+Thaïlande,TH,71M,Thaï,+7,~7M,~10%
+Philippines,PH,120M,Filipino/Anglais,+8,~6-12M,5-10%
+Taïwan,TW,23M,Mandarin (Chinois),+8,~3M,14%
+Singapour,SG,6M,Malais/Angl./Mand./Tamoul,+8,1.2M,20%
+Népal,NP,31M,Népalais,+5.75,~1-2M,3-6%
+Sri Lanka,LK,22M,Sinhala/Tamoul,+5.5,~0.7M,3%
+Géorgie,GE,3.7M,Géorgien,+4,~0.2M,5%
+États-Unis,US,345M,Anglais,-5/-8,90-120M,26-35%
+Brésil,BR,212M,Portugais,-3/-5,10-21M,5-10%
+Mexique,MX,132M,Espagnol,-6/-8,8-50M,8-38%
+Canada,CA,41M,Anglais/Français,-3.5/-8,10-14M,24-34%
+Argentine,AR,46M,Espagnol,-3,5-18M,11-40%
+Venezuela,VE,29M,Espagnol,-4,2-4M,8-15%
+Colombie,CO,52M,Espagnol,-5,3-5M,6-10%
+Pérou,PE,34M,Espagnol/Quechua,-5,2-3M,6-9%
+Chili,CL,19M,Espagnol,-4,3-7M,17-38%
+Guatemala,GT,18M,Espagnol,-6,1-2M,6-11%
+Équateur,EC,18M,Espagnol,-5,1-2M,6-11%
+Bolivie,BO,12M,Espagnol/Quechua,-4,0.5-1M,4-8%
+République dominicaine,DO,11M,Espagnol,-4,0.5-1M,5-9%
+Salvador,SV,6.3M,Espagnol,-6,0.7M,11.9%
+Honduras,HN,10M,Espagnol,-6,0.5M,5%
+Paraguay,PY,6.7M,Espagnol/Guarani,-4,0.3M,4.2%
+Nicaragua,NI,6.5M,Espagnol,-6,0.9M,13.3%
+Panama,PA,4.4M,Espagnol,-5,0.3M,6.2%
+Costa Rica,CR,5M,Espagnol,-6,0.5M,10.1%
+Uruguay,UY,3.5M,Espagnol,-3,1.8-2M,52-63%
+Jamaïque,JM,2.8M,Anglais,-5,0.1M,4%
+Allemagne,DE,84M,Allemand,+1,34-41M,41-49%
+France,FR,68M,Français,+1,29-37M,43-54%
+Royaume-Uni,GB,67M,Anglais,0,~20M,~30%
+Italie,IT,59M,Italien,+1,~12-18M,20-30%
+Espagne,ES,48M,Espagnol,+1,21M,44%
+Ukraine,UA,39M,Ukrainien,+2,~16M,41%
+Pologne,PL,38M,Polonais,+1,~8M,21%
+Pays-Bas,NL,18M,Néerlandais,+1,5-7M,30-41%
+Belgique,BE,12M,Néerlandais/Français,+1,~3M,27%
+Suède,SE,10.6M,Suédois,+1,3.6M,34%
+République tchèque,CZ,10.5M,Tchèque,+1,5M,48%
+Grèce,GR,10.4M,Grec,+2,~2M,19%
+Portugal,PT,10.4M,Portugais,0,~2M,20%
+Hongrie,HU,9.6M,Hongrois,+1,~2M,20%
+Biélorussie,BY,9.2M,Biélorusse/Russe,+2,~1.5M,16%
+Autriche,AT,9M,Allemand,+1,~2.5M,28%
+Suisse,CH,8.8M,Allemand/Français/Italien,+1,~2M,23%
+Bulgarie,BG,6.4M,Bulgare,+2,~1M,15%
+Danemark,DK,6M,Danois,+1,2-4.8M,43-80%
+Slovaquie,SK,5.5M,Slovaque,+1,~1M,18%
+Norvège,NO,5.5M,Norvégien,+1,1.7-4M,31-72%
+Finlande,FI,5.6M,Finnois/Suédois,+2,~1.5M,27%
+Irlande,IE,5.3M,Irlandais/Anglais,0,~1M,19%
+Croatie,HR,3.8M,Croate,+1,~0.6M,16%
+Roumanie,RO,18.9M,Roumain,+2,~2M,11%
+Estonie,EE,1.3M,Estonien,+2,0.38M,29%
+Lettonie,LV,1.8M,Letton,+2,~0.4M,22%
+Lituanie,LT,2.7M,Lituanien,+2,~0.4M,15%
+Slovénie,SI,2.1M,Slovène,+1,0.55M,26%
+Serbie,RS,6.6M,Serbe,+1,~0.8M,12%
+Chypre,CY,1.3M,Grec/Turc,+2,~0.2M,15%
+Macédoine du Nord,MK,2M,Macédonien,+1,~0.2M,10%
+Luxembourg,LU,0.68M,Luxembourgeois/Fr./All.,+1,~0.2M,28%
+Islande,IS,0.39M,Islandais,0,~0.1M,25%
+Malte,MT,0.55M,Maltais/Anglais,+1,~0.1M,12%
+Liechtenstein,LI,0.04M,Allemand,+1,~0.01M,25%
+Tanzanie,TZ,69M,Swahili/Anglais,+3,~1-3M,2-5%
+Afrique du Sud,ZA,63M,11 langues (Angl./Afr.),+2,~3-9M,5-15%
+Kenya,KE,57M,Swahili/Anglais,+3,~1-3M,2-5%
+Ouganda,UG,50M,Anglais/Swahili,+3,~1-2M,2-4%
+Ghana,GH,35M,Anglais/Twi,0,~0.7-1.5M,2-4%
+Zimbabwe,ZW,17M,Anglais/Shona/Ndebele,+2,~0.3-0.8M,2-5%
+Australie,AU,27M,Anglais,+8/+10,7.5-13M,30-52%
+Nouvelle-Zélande,NZ,5.3M,Anglais/Maori,+12,1.7-2.7M,39-51%
+Papouasie-Nouvelle-Guinée,PG,11M,Anglais/Tok Pisin/Hiri Motu,+10,~0.04-0.1M,0.4-1%
+Chine,CN,1.41B,Mandarin (Chinois),+8,720M-1.28B,51-91%
+Birmanie (Myanmar),MM,56M,Birman,+6.5,~3-6M,5-10%
+Corée du Nord,KP,26M,Coréen,+9,16-20M,60-80%
+Mongolie,MN,3.5M,Mongol,+8,~0.7-1M,20-30%
+Cambodge,KH,17M,Khmer,+7,~1-2M,6-12%
+Laos,LA,8M,Laotien,+7,~0.4-0.8M,5-10%
+Timor oriental,TL,1.4M,Tétoum/Portugais,+9,~0.05M,3%
+Arménie,AM,2.8M,Arménien,+4,~0.3M,11%
+Bhoutan,BT,0.8M,Dzongkha,+6,~0.02M,3%
+Haïti,HT,11M,Français/Créole,-5,0.5-1M,5-9%
+Trinité-et-Tobago,TT,1.5M,Anglais,-4,0.1M,8%
+Guyana,GY,0.8M,Anglais,-4,0.02M,2.9%
+Suriname,SR,0.62M,Néerlandais,-3,0.05M,8.1%
+Belize,BZ,0.4M,Anglais,-6,0.06M,15.6%
+Bahamas,BS,0.4M,Anglais,-5,<0.01M,1.9%
+Barbade,BB,0.28M,Anglais,-4,0.02M,~7%
+Antigua-et-Barbuda,AG,0.1M,Anglais,-4,<10k,~5%
+Dominique,DM,0.07M,Anglais,-4,<5k,~5%
+Grenade,GD,0.12M,Anglais,-4,<5k,~4%
+Sainte-Lucie,LC,0.18M,Anglais,-4,<10k,~5%
+Saint-Kitts-et-Nevis,KN,0.05M,Anglais,-4,<5k,~5%
+Saint-Vincent-et-les-Grenadines,VC,0.1M,Anglais,-4,<5k,~5%
+Moldavie,MD,2.4M,Roumain,+2,~0.3M,13%
+Monténégro,ME,0.63M,Monténégrin,+1,~0.1M,15%
+Andorre,AD,0.08M,Catalan,+1,~0.02M,25%
+Saint-Marin,SM,0.034M,Italien,+1,<10k,15%
+Monaco,MC,0.039M,Français,+1,<10k,15%
+Vatican,VA,800,Latin/Italien,+1,~0,0%
+République démocratique du Congo,CD,108M,Français,+1/+2,~2-5M,2-5%
+Éthiopie,ET,132M,Amharique,+3,~1.3-6M,1-5%
+Mozambique,MZ,35M,Portugais,+2,2-6M,6-17%
+Angola,AO,38M,Portugais,+1,2-5M,5-12%
+Côte d'Ivoire,CI,30M,Français,0,~1-2M,3-8%
+Madagascar,MG,32M,Malgache/Français,+3,~0.6-1.6M,2-5%
+Malawi,MW,22M,Anglais/Chichewa,+2,~0.4-1M,2-5%
+Zambie,ZM,21M,Anglais,+2,~0.4-1M,2-5%
+Congo,CG,6M,Français,+1,~0.1-0.3M,2-5%
+Rwanda,RW,14M,Kinyarwanda/Fr./Angl.,+2,~0.3-0.7M,2-5%
+Burundi,BI,14M,Kirundi/Français,+2,~0.3-0.7M,2-5%
+Cameroun,CM,30M,Français/Anglais,+1,~0.6M,2%
+Guinée équatoriale,GQ,1.7M,Espagnol/Français,+1,~0.03M,2%
+Botswana,BW,2.8M,Anglais/Tswana,+2,0.2-0.6M,7-23%
+Namibie,NA,3M,Anglais,+2,~0.1M,3-5%
+Gabon,GA,2.5M,Français,+1,~0.05M,2%
+Lesotho,LS,2.4M,Sotho/Anglais,+2,~0.05M,2%
+Sierra Leone,SL,9M,Anglais,0,~0.2M,2%
+Togo,TG,9M,Français,0,0.2-1.8M,2-20%
+République centrafricaine,CF,6M,Sango/Français,+1,~0.1M,2%
+Bénin,BJ,14M,Français,+1,~0.3M,2%
+Libéria,LR,5.5M,Anglais,0,~0.1M,2%
+Éswatini,SZ,1.2M,Swati/Anglais,+2,~0.02M,2%
+Maurice,MU,1.3M,Anglais/Français/Créole,+4,~0.03M,2%
+Cap-Vert,CV,0.6M,Portugais/Crioulo,-1,~0.01M,2%
+São Tomé-et-Principe,ST,0.24M,Portugais,0,<5k,2%
+Seychelles,SC,0.12M,Anglais/Français/Crioulo,+4,<3k,2%
+Fidji,FJ,0.95M,Anglais/Fidjien/Hindi,+12,~0.01M,1%
+Îles Salomon,SB,0.76M,Anglais/Pidgin,+11,~0.01M,1%
+Vanuatu,VU,0.34M,Bislama/Anglais/Français,+11,~0.01M,1%
+Samoa,WS,0.21M,Samoan/Anglais,+13,~0.01M,1%
+Kiribati,KI,0.13M,Anglais/Gilbertin,+12/+13/+14,<5k,1%
+Tonga,TO,0.11M,Tongan/Anglais,+13,<5k,1%
+Micronésie,FM,0.12M,Anglais,+10/+11,<5k,1%
+Palaos,PW,18k,Anglais/Palauan,+9,<2k,1%
+Tuvalu,TV,11k,Tuvaluan/Anglais,+12,<300,1%
+Îles Marshall,MH,0.043M,Marshallais/Anglais,+12,<500,~1%
+Nauru,NR,0.013M,Nauruan/Anglais,+12,<200,~1%`;
+
+        const countries = countriesData.split('\n').map(line => {
+            const [name, code, population, langue, utc, nonReligieux, pctIrreligion] = line.split(',');
+            return { name, code, population, langue, utc, nonReligieux, pctIrreligion };
+        });
+
+        function getContinent(code) {
+            const continentMap = {
+                'CN': 'Asie', 'IN': 'Asie', 'JP': 'Asie', 'VN': 'Asie', 'KR': 'Asie', 'TH': 'Asie', 'MM': 'Asie', 'PH': 'Asie', 'TW': 'Asie', 'KP': 'Asie', 'MN': 'Asie', 'KH': 'Asie', 'LA': 'Asie', 'SG': 'Asie', 'NP': 'Asie', 'LK': 'Asie', 'TL': 'Asie', 'AM': 'Asie', 'GE': 'Asie', 'BT': 'Asie', 'ID': 'Asie', 'MY': 'Asie', 'PK': 'Asie', 'BD': 'Asie', 'KZ': 'Asie', 'UZ': 'Asie',
+                'US': 'Amérique du Nord', 'CA': 'Amérique du Nord', 'MX': 'Amérique du Nord',
+                'BR': 'Amérique du Sud', 'AR': 'Amérique du Sud', 'VE': 'Amérique du Sud', 'CO': 'Amérique du Sud', 'PE': 'Amérique du Sud', 'CL': 'Amérique du Sud', 'EC': 'Amérique du Sud', 'BO': 'Amérique du Sud', 'PY': 'Amérique du Sud', 'UY': 'Amérique du Sud', 'GY': 'Amérique du Sud', 'SR': 'Amérique du Sud',
+                'GT': 'Amérique Centrale & Caraïbes', 'HT': 'Amérique Centrale & Caraïbes', 'DO': 'Amérique Centrale & Caraïbes', 'SV': 'Amérique Centrale & Caraïbes', 'HN': 'Amérique Centrale & Caraïbes', 'NI': 'Amérique Centrale & Caraïbes', 'PA': 'Amérique Centrale & Caraïbes', 'CR': 'Amérique Centrale & Caraïbes', 'TT': 'Amérique Centrale & Caraïbes', 'JM': 'Amérique Centrale & Caraïbes', 'BZ': 'Amérique Centrale & Caraïbes', 'BS': 'Amérique Centrale & Caraïbes', 'BB': 'Amérique Centrale & Caraïbes', 'AG': 'Amérique Centrale & Caraïbes', 'DM': 'Amérique Centrale & Caraïbes', 'GD': 'Amérique Centrale & Caraïbes', 'LC': 'Amérique Centrale & Caraïbes', 'KN': 'Amérique Centrale & Caraïbes', 'VC': 'Amérique Centrale & Caraïbes',
+                'DE': 'Europe', 'FR': 'Europe', 'GB': 'Europe', 'IT': 'Europe', 'ES': 'Europe', 'UA': 'Europe', 'PL': 'Europe', 'NL': 'Europe', 'BE': 'Europe', 'SE': 'Europe', 'CZ': 'Europe', 'GR': 'Europe', 'PT': 'Europe', 'HU': 'Europe', 'BY': 'Europe', 'AT': 'Europe', 'CH': 'Europe', 'BG': 'Europe', 'DK': 'Europe', 'SK': 'Europe', 'NO': 'Europe', 'FI': 'Europe', 'IE': 'Europe', 'HR': 'Europe', 'RO': 'Europe', 'EE': 'Europe', 'LV': 'Europe', 'LT': 'Europe', 'SI': 'Europe', 'RS': 'Europe', 'MD': 'Europe', 'ME': 'Europe', 'CY': 'Europe', 'MK': 'Europe', 'LU': 'Europe', 'IS': 'Europe', 'MT': 'Europe', 'AD': 'Europe', 'LI': 'Europe', 'SM': 'Europe', 'MC': 'Europe', 'VA': 'Europe', 'RU': 'Europe', 'TR': 'Europe',
+                'CD': 'Afrique', 'ET': 'Afrique', 'TZ': 'Afrique', 'ZA': 'Afrique', 'KE': 'Afrique', 'UG': 'Afrique', 'MZ': 'Afrique', 'AO': 'Afrique', 'GH': 'Afrique', 'CI': 'Afrique', 'MG': 'Afrique', 'MW': 'Afrique', 'ZM': 'Afrique', 'ZW': 'Afrique', 'CG': 'Afrique', 'RW': 'Afrique', 'BI': 'Afrique', 'CM': 'Afrique', 'GQ': 'Afrique', 'BW': 'Afrique', 'NA': 'Afrique', 'GA': 'Afrique', 'LS': 'Afrique', 'SL': 'Afrique', 'TG': 'Afrique', 'CF': 'Afrique', 'BJ': 'Afrique', 'LR': 'Afrique', 'SZ': 'Afrique', 'MU': 'Afrique', 'CV': 'Afrique', 'ST': 'Afrique', 'SC': 'Afrique', 'NG': 'Afrique', 'EG': 'Afrique', 'MA': 'Afrique', 'DZ': 'Afrique', 'TN': 'Afrique', 'SN': 'Afrique',
+                'AU': 'Océanie', 'NZ': 'Océanie', 'PG': 'Océanie', 'FJ': 'Océanie', 'SB': 'Océanie', 'VU': 'Océanie', 'WS': 'Océanie', 'KI': 'Océanie', 'TO': 'Océanie', 'FM': 'Océanie', 'PW': 'Océanie', 'TV': 'Océanie', 'MH': 'Océanie', 'NR': 'Océanie'
+            };
+            return continentMap[code] || 'Autre';
+        }
+
+        function parsePopulation(popStr) {
+            if (!popStr) return 0;
+            let num = parseFloat(popStr.replace(/[^\d.]/g, ''));
+            if (popStr.includes('B')) return num * 1000000000;
+            if (popStr.includes('M')) return num * 1000000;
+            if (popStr.includes('k')) return num * 1000;
+            return num;
+        }
+
+        function initCountries() {
+            const select = document.getElementById('countrySelect');
+
+            // Initialiser la clé OpenAI si présente
+            const storedKey = localStorage.getItem('openai_key');
+            if (storedKey) {
+                document.getElementById('openaiKey').value = storedKey;
+            }
+
+            // Enrichir les données avec le continent et la population numérique
+            const enrichedCountries = countries.map(c => ({
+                ...c,
+                continent: getContinent(c.code),
+                popValue: parsePopulation(c.population)
+            }));
+
+
+
+            // Grouper par continent pour l'affichage
+            // Affichage direct pour respecter l'ordre manuel (Supportés en premier, Non-supportés en bas)
+            enrichedCountries.forEach(country => {
+                const option = document.createElement('option');
+                option.value = country.code;
+                option.textContent = `${country.name} (${country.population})`;
+                option.dataset.country = JSON.stringify(country);
+                select.appendChild(option);
+            });
+        }
+
+        function displayCountryInfo(countryData) {
+            document.getElementById('countryName').textContent = `📍 ${countryData.name}`;
+            document.getElementById('infoGrid').innerHTML = `
+                <div class="info-item"><strong>👥 Population (2025):</strong><span>${countryData.population}</span></div>
+                <div class="info-item"><strong>🗣️ Langue(s):</strong><span>${countryData.langue}</span></div>
+                <div class="info-item"><strong>🕐 Fuseau UTC:</strong><span>${countryData.utc}</span></div>
+                <div class="info-item"><strong>🔵 Non-religieux/Athées:</strong><span>${countryData.nonReligieux}</span></div>
+
+            `;
+            document.getElementById('countryInfo').style.display = 'block';
+        }
+
+        async function loadTrendingVideos(countryCode) {
+            const loadingMsg = document.getElementById('loadingMessage');
+            const errorMsg = document.getElementById('errorMessage');
+            const videosGrid = document.getElementById('videosGrid');
+
+            loadingMsg.innerHTML = 'Chargement des vidéos et traduction...';
+            loadingMsg.style.display = 'block';
+            errorMsg.style.display = 'none';
+            videosGrid.innerHTML = '';
+            const countBadge = document.getElementById('videoCountBadge');
+            if (countBadge) countBadge.style.display = 'none';
+
+            if (!YOUTUBE_API_KEY || YOUTUBE_API_KEY === 'VOTRE_CLE_API_ICI') {
+                errorMsg.innerHTML = '⚠️ <strong>Clé API manquante</strong><br>Remplacez VOTRE_CLE_API_ICI par votre clé YouTube API dans le code';
+                errorMsg.style.display = 'block';
+                loadingMsg.style.display = 'none';
+                return;
+            }
+
+            try {
+                // On récupère plus de résultats (max 50) pour avoir de la matière après filtrage
+                // Ajout de 'contentDetails' pour la durée (Shorts vs Video)
+                const response = await fetch(
+                    `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&chart=mostPopular&regionCode=${countryCode}&maxResults=50&key=${YOUTUBE_API_KEY}`
+                );
+
+                if (!response.ok) {
+                    const errData = await response.json();
+                    if (response.status === 400) {
+                        throw new Error("YouTube ne supporte pas les tendances pour ce pays ou code région invalide.");
+                    }
+                    throw new Error(errData.error?.message || 'Erreur API YouTube');
+                }
+
+                const data = await response.json();
+
+                if (!data.items || data.items.length === 0) {
+                    loadingMsg.style.display = 'none';
+                    errorMsg.textContent = 'Aucune vidéo trouvée pour ce pays (YouTube peut ne pas suivre les tendances ici).';
+                    errorMsg.style.display = 'block';
+                    return;
+                }
+
+                // Filtrage 1: Commentaires activés
+                let filteredItems = data.items.filter(item => item.statistics.commentCount !== undefined && item.statistics.commentCount !== null);
+
+                // Filtrage 2: Date d'ajout "Aujourd'hui" (Dernières 24h)
+                const now = new Date();
+                const oneDayAgo = new Date(now.getTime() - (24 * 60 * 60 * 1000));
+
+                filteredItems = filteredItems.filter(item => {
+                    const publishedAt = new Date(item.snippet.publishedAt);
+                    return publishedAt >= oneDayAgo;
+                });
+
+                let filterMessage = "";
+
+                if (filteredItems.length === 0) {
+                    // Fallback: "Cette semaine" (Derniers 7 jours)
+                    const sevenDaysAgo = new Date(now.getTime() - (7 * 24 * 60 * 60 * 1000));
+                    let weekItems = data.items.filter(item => { // On repart de data.items (déjà filtré pour comments)
+                        if (item.statistics.commentCount === undefined || item.statistics.commentCount === null) return false;
+                        const publishedAt = new Date(item.snippet.publishedAt);
+                        return publishedAt >= sevenDaysAgo;
+                    });
+
+                    if (weekItems.length > 0) {
+                        filteredItems = weekItems;
+                        filterMessage = "<div style='color: orange; margin-bottom: 10px; font-size: 0.9em;'>⚠️ Aucune tendance trouvée pour aujourd'hui. Affichage des tendances de la semaine.</div>";
+                    }
+                }
+
+                if (filteredItems.length === 0) {
+                    loadingMsg.style.display = 'none';
+                    errorMsg.innerHTML = 'Aucune vidéo tendance trouvée ajoutée <strong>ces dernières 24h ou cette semaine</strong> avec commentaires activés.<br>Essayer un autre pays.';
+                    errorMsg.style.display = 'block';
+                    return;
+                }
+
+                // Tri par vues décroissantes
+                filteredItems.sort((a, b) => {
+                    return parseInt(b.statistics.viewCount) - parseInt(a.statistics.viewCount);
+                });
+
+                // On garde toutes les vidéos filtrées (jusqu'à 50 max API)
+                data.items = filteredItems;
+
+
+
+                // Afficher le message de fallback si nécessaire (inséré avant la grille)
+                if (filterMessage) {
+                    videosGrid.innerHTML = filterMessage;
+                } else {
+                    videosGrid.innerHTML = "";
+                }
+
+                // Préparer les traductions en batch
+                const titles = data.items.map(item => item.snippet.title);
+
+                // Traduire en Français
+                let frenchTitles = titles; // Fallback
+                try {
+                    frenchTitles = await batchTranslate(titles, 'fr');
+                } catch (e) { console.warn("Erreur traduc FR:", e); }
+
+                // Traduire en Arabe
+                let arabicTitles = titles; // Fallback
+                try {
+                    arabicTitles = await batchTranslate(titles, 'ar');
+                } catch (e) { console.warn("Erreur traduc AR:", e); }
+
+                // Afficher les résultats
+                loadingMsg.style.display = 'none';
+
+                // Mise à jour du compteur (Décalé ici pour certitude)
+                // Mise à jour du compteur (Décalé ici pour certitude)
+                if (countBadge) {
+                    countBadge.textContent = `${data.items.length} vidéos affichées`;
+                    countBadge.style.display = 'block';
+                }
+
+                const firstVideoTitle = data.items[0].snippet.title;
+                updateChatGPTDefaultPrompt(countryCode, firstVideoTitle);
+
+                data.items.forEach((video, index) => {
+                    const subject = {
+                        titleFrench: frenchTitles[index] || video.snippet.title,
+                        titleArabic: arabicTitles[index] || video.snippet.title
+                    };
+                    videosGrid.appendChild(createVideoCard(video, subject));
+                });
+
+            } catch (error) {
+                loadingMsg.style.display = 'none';
+                errorMsg.textContent = `Erreur: ${error.message}`;
+                errorMsg.style.display = 'block';
+            }
+        }
+
+        // Fonction de traduction par batch robuste avec fallbacks en chaîne
+        async function batchTranslate(texts, targetLang) {
+            // Étape 1: Google Translate API (Officielle)
+            // Note: Souvent échoue si la clé n'est pas activée pour Cloud Translation API
+            try {
+                const url = `https://translation.googleapis.com/language/translate/v2?key=${YOUTUBE_API_KEY}`;
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        q: texts,
+                        target: targetLang,
+                        format: 'text'
+                    })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.data && data.data.translations) {
+                        return data.data.translations.map(t => t.translatedText);
+                    }
+                }
+            } catch (googleError) {
+                // Silencieux pour ne pas spammer la console, on passe au suivant
+            }
+
+            // Étape 2: Fallback solide via endpoint 'GTX' (Google Translate gratuit utilisé par les extensions)
+            // Beaucoup plus fiable que MyMemory pour le batch
+            try {
+                const gtxResults = await translateWithGTX(texts, targetLang);
+                // Vérifier si on a bien toutes les traductions
+                if (gtxResults && gtxResults.length === texts.length && gtxResults.every(t => t && t !== '')) {
+                    return gtxResults;
+                }
+            } catch (gtxError) {
+                console.warn("Fallback GTX échoué, essai MyMemory...", gtxError);
+            }
+
+            // Étape 3: Dernier recours - MyMemory API
+            return await translateWithMyMemory(texts, targetLang);
+        }
+
+        // Fallback Gratuit Robuste (Endpoint 'Client' de GTranslate)
+        async function translateWithGTX(texts, targetLang) {
+            const promises = texts.map(async (text) => {
+                try {
+                    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${targetLang}&dt=t&q=${encodeURIComponent(text)}`;
+                    const res = await fetch(url);
+                    if (!res.ok) return text;
+                    const data = await res.json();
+                    // La structure de retour est [[["texte traduit", "original", ...], ...], ...]
+                    if (data && data[0] && data[0][0] && data[0][0][0]) {
+                        // Parfois le texte est coupé en plusieurs segments, il faut les rejoindre
+                        return data[0].map(segment => segment[0]).join('');
+                    }
+                    return text;
+                } catch (e) {
+                    return text;
+                }
+            });
+            return Promise.all(promises);
+        }
+
+        async function translateWithMyMemory(texts, targetLang) {
+            const promises = texts.map(async (text) => {
+                try {
+                    const encodedText = encodeURIComponent(text);
+                    const langPair = `Autodetect|${targetLang}`;
+                    const url = `https://api.mymemory.translated.net/get?q=${encodedText}&langpair=${langPair}`;
+
+                    const response = await fetch(url);
+                    const data = await response.json();
+
+                    if (data.responseStatus === 200) {
+                        return data.responseData.translatedText;
+                    }
+                    return text;
+                } catch (e) {
+                    return text;
+                }
+            });
+
+            return Promise.all(promises);
+        }
+
+        function timeAgo(dateString) {
+            const now = new Date();
+            const date = new Date(dateString);
+            const seconds = Math.floor((now - date) / 1000);
+
+            let interval = Math.floor(seconds / 31536000);
+            if (interval > 1) return `il y a ${interval} ans`;
+            if (interval === 1) return `il y a 1 an`;
+
+            interval = Math.floor(seconds / 2592000);
+            if (interval > 1) return `il y a ${interval} mois`;
+            if (interval === 1) return `il y a 1 mois`;
+
+            interval = Math.floor(seconds / 86400);
+            if (interval > 1) return `il y a ${interval} jours`;
+            if (interval === 1) return `il y a 1 jour`;
+
+            interval = Math.floor(seconds / 3600);
+            if (interval > 1) return `il y a ${interval} heures`;
+            if (interval === 1) return `il y a 1 heure`;
+
+            interval = Math.floor(seconds / 60);
+            if (interval > 1) return `il y a ${interval} minutes`;
+            if (interval === 1) return `il y a 1 minute`;
+
+            return "à l'instant";
+        }
+
+        // Parsing Durée ISO 8601 (PT1H2M10S -> Secondes)
+        function parseDuration(duration) {
+            const matches = duration.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+            if (!matches) return 0;
+            const hours = parseInt(matches[1] || 0);
+            const minutes = parseInt(matches[2] || 0);
+            const seconds = parseInt(matches[3] || 0);
+            return (hours * 3600) + (minutes * 60) + seconds;
+        }
+
+        // Gestion Vu / Non Vu via LocalStorage
+        function isVideoWatched(videoId) {
+            const watched = JSON.parse(localStorage.getItem('watched_videos') || '[]');
+            return watched.includes(videoId);
+        }
+
+        function toggleWatchedConfig(videoId, badgeElement) {
+            let watched = JSON.parse(localStorage.getItem('watched_videos') || '[]');
+            if (watched.includes(videoId)) {
+                watched = watched.filter(id => id !== videoId);
+                badgeElement.textContent = 'Non visionnée';
+                badgeElement.className = 'badge badge-unwatched';
+            } else {
+                watched.push(videoId);
+                badgeElement.textContent = 'Regardée';
+                badgeElement.className = 'badge badge-watched';
+            }
+            localStorage.setItem('watched_videos', JSON.stringify(watched));
+        }
+
+        function createVideoCard(video, subject) {
+            const card = document.createElement('div');
+            card.className = 'video-card';
+            const views = parseInt(video.statistics.viewCount).toLocaleString();
+            const likes = parseInt(video.statistics.likeCount || 0).toLocaleString();
+            const timeSince = timeAgo(video.snippet.publishedAt);
+
+            // Classification Badges
+            let badgesHtml = '<div class="badges-container">';
+
+            // 1. Durée / Type (Shorts vs Video)
+            const durationSec = parseDuration(video.contentDetails?.duration || '');
+            if (durationSec > 0 && durationSec <= 60) {
+                badgesHtml += '<span class="badge badge-shorts">Shorts</span>';
+            } else {
+                badgesHtml += '<span class="badge badge-video">Vidéo</span>';
+            }
+
+            // 2. Live
+            if (video.snippet.liveBroadcastContent === 'live') {
+                badgesHtml += '<span class="badge badge-live">En direct</span>';
+            }
+
+            // 3. Récemment Publié (< 24h)
+            // Note: On filtre déjà sur ça, mais on l'affiche quand même pour le style
+            const pubDate = new Date(video.snippet.publishedAt);
+            const now = new Date();
+            const diffHours = (now - pubDate) / (1000 * 60 * 60);
+            if (diffHours < 24) {
+                badgesHtml += '<span class="badge badge-new">Nouveau</span>';
+            }
+
+            // 4. Visionné / Non Visionné (Dynamique)
+            const isWatched = isVideoWatched(video.id);
+            const watchedClass = isWatched ? 'badge-watched' : 'badge-unwatched';
+            const watchedText = isWatched ? 'Regardée' : 'Non visionnée';
+            // Ajout d'un ID unique pour le badge afin de le cibler au clic
+            const badgeId = `watched-badge-${video.id}`;
+            badgesHtml += `<span id="${badgeId}" class="badge ${watchedClass}" onclick="toggleWatchedConfig('${video.id}', this)">${watchedText}</span>`;
+
+            badgesHtml += '</div>';
+
+
+            card.innerHTML = `
+                <div class="video-thumbnail">
+                    <iframe src="https://www.youtube-nocookie.com/embed/${video.id}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="no-referrer"></iframe>
+                </div>
+                <div class="video-info">
+                    ${badgesHtml}
+                    <div class="video-title">${video.snippet.title}</div>
+                    <div class="video-subject">
+                        <div class="subject-label">📌 Titre :</div>
+                         <div class="subject-text"><strong>🇫🇷 Fr:</strong> ${subject.titleFrench}</div>
+                         <div class="subject-text"><strong>🇸🇦 Ar:</strong> ${subject.titleArabic}</div>
+                    </div>
+                    <div class="video-stats">
+                        <span>👁️ ${views} vues</span>
+                        <span>👍 ${likes} likes</span>
+                        <span style="display: block; width: 100%; margin-top: 5px; color: #718096; font-size: 0.9em;">🕒 Ajouté ${timeSince}</span>
+                    </div>
+                    <div style="margin-top: 10px; font-size: 0.8em; text-align: right;">
+                        <a href="https://www.youtube.com/watch?v=${video.id}" target="_blank" style="color: #667eea; text-decoration: none;">🔗 Regarder sur YouTube</a>
+                    </div>
+                </div>
+            `;
+            return card;
+        }
+
+        document.getElementById('countrySelect').addEventListener('change', function () {
+            const selectedOption = this.options[this.selectedIndex];
+            if (selectedOption.value) {
+                const countryData = JSON.parse(selectedOption.dataset.country);
+                displayCountryInfo(countryData);
+                loadTrendingVideos(selectedOption.value);
+            } else {
+                document.getElementById('countryInfo').style.display = 'none';
+                document.getElementById('videosGrid').innerHTML = '';
+            }
+        });
+
+        // Gestion Clés API IA et Mise à jour Prompt
+        function updateKeyPlaceholder() {
+            const provider = document.getElementById('aiProvider').value;
+            // On cache toujours la section clé car Gemini est hardcodé et Pollinations n'en a pas besoin
+            document.getElementById('keyConfigSection').style.display = 'none';
+
+            // Mettre à jour le prompt selon le provider choisi
+            const select = document.getElementById('countrySelect');
+            const selectedOption = Array.from(select.options).find(opt => opt.value === select.value);
+            if (selectedOption) {
+                // Si un pays est déjà sélectionné, on rafraîchit le prompt immédiatement
+                // On a besoin du titre de la première vidéo pour cela.
+                // Astuce : on peut le récupérer si le videosGrid est peuplé, ou sinon titre générique
+                let firstVideoTitle = "Vidéo Tendance";
+                // Essayer de récupérer le titre de la première vidéo affichée si existe
+                const firstCardTitle = document.querySelector('.video-title');
+                if (firstCardTitle) {
+                    firstVideoTitle = firstCardTitle.textContent;
+                }
+                updateChatGPTDefaultPrompt(select.value, firstVideoTitle);
+            }
+        }
+
+        function saveAIKey() {
+            // Unused
+        }
+
+        function updateChatGPTDefaultPrompt(countryCode, firstVideoTitle) {
+            const select = document.getElementById('countrySelect');
+            const selectedOption = Array.from(select.options).find(opt => opt.value === countryCode);
+            let countryName = "Pays sélectionné";
+            if (selectedOption) {
+                const countryData = JSON.parse(selectedOption.dataset.country);
+                countryName = countryData.name;
+            }
+
+            const provider = document.getElementById('aiProvider').value;
+            let prompt = "";
+
+            if (provider === 'gemini') {
+                prompt = `Donner 10 commentaires plus longs (au moins 7 phrases), plus fort, plus profond et plus influant en langue du ${countryName} (plus la traduction en Arabe) respectant les règles de publication sur Youtube qui sont en relation avec le thème "${firstVideoTitle}" et qui invite à découvrir l'islam, cette religion qui conduit au bonheur dans la vie et après la mort en s'eloignant de l'enfer et en entrant au paradis.`;
+            } else {
+                // Pollinations
+                prompt = `Rédige 10 commentaires positifs et inspirants (environ 7 phrases chacun) en langue du ${countryName} (avec traduction Arabe). Ces commentaires doivent être pertinents pour la vidéo "${firstVideoTitle}" et partager de manière respectueuse et profonde les valeurs de paix et de bonheur de l'Islam, en évoquant l'espoir d'une vie heureuse ici-bas et dans l'au-delà.`;
+            }
+
+            document.getElementById('chatgptInput').value = prompt;
+        }
+
+        async function searchAI() {
+            const prompt = document.getElementById('chatgptInput').value;
+            const provider = document.getElementById('aiProvider').value;
+            // Force l'utilisation de la clé Gemini par défaut si Gemini est choisi
+            const apiKey = DEFAULT_GEMINI_KEY;
+            const resultDiv = document.getElementById('chatResult');
+            const btn = document.getElementById('searchBtn');
+
+            if (!prompt.trim()) return;
+
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'chat-result loading-chat';
+            resultDiv.innerHTML = `Génération via ${provider === 'gemini' ? 'Gemini' : 'Pollinations'}...`;
+            btn.disabled = true;
+
+            try {
+                let content = "";
+
+                if (provider === 'gemini') {
+                    // Gemini Logic
+                    let model = localStorage.getItem('gemini_model') || 'gemini-1.5-flash';
+
+                    async function callGemini(modelName) {
+                        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                        });
+                        const resData = await response.json();
+                        if (!response.ok) throw new Error(resData.error?.message || 'Erreur Gemini');
+                        return resData;
+                    }
+
+                    try {
+                        const data = await callGemini(model);
+                        if (data.candidates && data.candidates[0].content) {
+                            content = data.candidates[0].content.parts[0].text;
+                        } else throw new Error("Réponse vide");
+                    } catch (err) {
+                        if (err.message.includes('not found') || err.message.includes('not supported') || err.message.includes('404')) {
+                            resultDiv.innerHTML += "<br><em>Modèle standard introuvable, recherche d'un modèle compatible...</em>";
+                            const modelsResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
+                            const modelsData = await modelsResp.json();
+                            const validModel = modelsData.models?.find(m =>
+                                m.name.includes('gemini') &&
+                                m.supportedGenerationMethods.includes('generateContent')
+                            );
+
+                            if (validModel) {
+                                const newModelName = validModel.name.replace('models/', '');
+                                localStorage.setItem('gemini_model', newModelName);
+                                const retryData = await callGemini(newModelName);
+                                if (retryData.candidates && retryData.candidates[0].content) {
+                                    content = retryData.candidates[0].content.parts[0].text;
+                                }
+                            } else {
+                                throw new Error("Aucun modèle Gemini compatible trouvé.");
+                            }
+                        } else {
+                            throw err;
+                        }
+                    }
+                } else if (provider === 'pollinations') {
+                    // Pollinations Logic
+                    // On force le modèle 'openai' pour éviter les refus sur les sujets sensibles
+                    const encodedPrompt = encodeURIComponent(prompt);
+                    const response = await fetch(`https://text.pollinations.ai/${encodedPrompt}?model=openai`);
+                    if (!response.ok) throw new Error('Erreur Pollinations AI');
+                    content = await response.text();
+                }
+
+                resultDiv.className = 'chat-result';
+                // Formatage basique
+                resultDiv.innerHTML = content.replace(/\n\n/g, '<br><br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+            } catch (error) {
+                resultDiv.className = 'chat-result';
+                resultDiv.innerHTML = `<span style="color:red">Erreur: ${error.message}</span>`;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        document.getElementById('chatgptInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') searchAI();
+        });
+
+        initCountries();
+    </script>
+</body>
+
+</html>
